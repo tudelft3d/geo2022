@@ -108,6 +108,10 @@ python3 scripts/update_theses.py
 # and double submissions, plus topic picks that disagree with MyCase (which
 # always wins) or with the published page. --fill writes a topic title /
 # 1st supervisor that MyCase does not have yet into _data/ongoing_theses.yml.
+# The forms are authoritative for dates/rooms; mistakes that cannot be fixed
+# at the source (a wrong slot, a delegate appointed before MyCase knows) go in
+# registrations/corrections.yml, keyed by (form, response_id) and applied on
+# every fetch, with a note and a stale-entry warning.
 python3 scripts/fetch_registrations.py          # add --login / --fill
 
 # Send the Kick-off and Green-light calendar invitations: joins the
@@ -152,7 +156,10 @@ After each graduation round (or whenever, really):
    Green-light registrations and the thesis topic picks from the three
    forms, and work through the "needs a look" list (missing rooms, double
    submissions, students with no open MyCase case, topics that disagree
-   with MyCase or with the published page). MyCase wins over the forms;
+   with MyCase or with the published page). MyCase wins over the forms for
+   topics, but the forms are authoritative for dates and rooms — a mistake
+   in a submitted response that the respondent cannot fix goes into
+   `registrations/corrections.yml` (keyed by response_id, with a note);
    `--fill` copies a topic title / 1st supervisor that MyCase does not
    have yet into `_data/ongoing_theses.yml` — review that with
    `git diff`. Then appoint the delegates. Once the room is known and the

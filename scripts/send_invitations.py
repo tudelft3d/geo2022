@@ -4,6 +4,8 @@
 The rest of the pipeline already collects everything an invitation needs:
 
   registrations/assessments.csv   what, when, where (scripts/fetch_registrations.py)
+  registrations/corrections.yml   hand corrections to those responses (dates,
+                                  delegates appointed before MyCase knows)
   mycase/cases/*.json             who: student, supervisors, delegate (scripts/fetch_mycase.py)
 
 This script joins the two, decides which assessments are ready to invite, and
@@ -21,7 +23,8 @@ An assessment is sent only when all of this holds:
 
   - the student has an open MyCase case with an e-mail address;
   - the case has a supervisory team in MyCase;
-  - a delegate has been appointed in MyCase (with an e-mail address);
+  - a delegate has been appointed in MyCase (with an e-mail address), or in
+    registrations/corrections.yml as a stand-in until MyCase has one;
   - the form carries a date, a time slot of the right length, and a room;
   - the date is not in the past.
 
@@ -84,6 +87,7 @@ REG_DIR = REPO_ROOT / "registrations"
 ASSESSMENTS_CSV = REG_DIR / "assessments.csv"
 CASES_DIR = REPO_ROOT / "mycase" / "cases"
 CONFIG_PATH = REG_DIR / "invite_config.yml"
+CORRECTIONS_FILE = REG_DIR / "corrections.yml"
 STATE_PATH = REG_DIR / "invitations_state.json"
 TEST_STATE_PATH = REG_DIR / "invitations_test_state.json"
 OUTBOX_DIR = REG_DIR / "outbox"
@@ -305,6 +309,44 @@ def read_rows(path: Path = ASSESSMENTS_CSV):
     return list(latest.values()), superseded
 
 
+def corrected_date_responses() -> set:
+    """{(form, response_id)} whose date was corrected in corrections.yml.
+
+    A corrected date is authoritative, so MyCase's nominal planning is not
+    compared against it; that check is only a typo detector for responses
+    nobody has corrected.
+    """
+    try:
+        data = yaml.safe_load(CORRECTIONS_FILE.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return set()
+    out = set()
+    for item in data.get("corrections") or []:
+        if "date" in (item.get("set") or {}):
+            out.add((str(item.get("form", "")).strip().lower(),
+                     str(item.get("response_id", "")).strip()))
+    return out
+
+
+def delegate_overrides() -> dict:
+    """{normalised student: item} from registrations/corrections.yml.
+
+    The delegate is a MyCase field, but appointments often arrive by e-mail
+    before MyCase is updated; such a delegate is used only while MyCase has
+    none. scripts/fetch_registrations.py documents the file's format.
+    """
+    try:
+        data = yaml.safe_load(CORRECTIONS_FILE.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for item in data.get("delegates") or []:
+        key = normalise(str(item.get("student", "")))
+        if key and (item.get("delegate") or {}).get("email"):
+            out[key] = item
+    return out
+
+
 # --------------------------------------------------------------------------
 # Turning a registration into an invitation
 # --------------------------------------------------------------------------
@@ -400,6 +442,8 @@ def build_invites(rows: list, cases: dict, config: dict, args) -> list:
     """Assess every registration and return one invitation candidate each."""
     slots = slot_table()
     today = dt.date.today()
+    delegates = delegate_overrides()
+    corrected_dates = corrected_date_responses()
     invites = []
     for row in rows:
         form = (row.get("form") or "").strip().lower()
@@ -446,10 +490,25 @@ def build_invites(rows: list, cases: dict, config: dict, args) -> list:
                 problems.append("the MyCase case has no student e-mail")
             if not case.get("people"):
                 waiting.append("no supervisory team in MyCase")
+            delegate = case.get("delegate") or {}
+            override = delegates.get(normalise(student)) or {}
+            fallback = override.get("delegate") or {}
+            if fallback.get("email") and not delegate.get("email"):
+                case["delegate"] = dict(fallback)
+                warnings.append("delegate taken from registrations/"
+                                "corrections.yml (not in MyCase yet)")
+            elif (fallback.get("email") and delegate.get("email")
+                  and fallback["email"].lower() != delegate["email"].lower()):
+                warnings.append(
+                    f"corrections.yml names {fallback.get('display_name')} "
+                    f"<{fallback['email']}> as the delegate, MyCase has "
+                    f"{delegate.get('display_name')} "
+                    f"<{delegate.get('email')}> -- MyCase wins")
             if not (case.get("delegate") or {}).get("email"):
                 waiting.append("no delegate appointed in MyCase")
             planned = case.get("plan", {}).get(form, "")
-            if planned and date and planned != date.isoformat():
+            corrected = (form, str(row.get("response_id", ""))) in corrected_dates
+            if planned and date and planned != date.isoformat() and not corrected:
                 warnings.append(f"MyCase planning says {planned} for the "
                                 f"{FORMS[form].lower()}")
 

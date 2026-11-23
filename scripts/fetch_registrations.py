@@ -29,6 +29,27 @@ e-mail addresses and must not end up on the public site):
   registrations/<form>_responses.json  raw payload per form
   registrations/_debug/                captures and screenshots on failure
 
+registrations/corrections.yml (hand-maintained, read-only here) carries
+corrections that cannot be made at the source. The forms are authoritative for
+dates, rooms and delegates -- MyCase's planning dates are nominal and often
+wrong -- but a submitted response cannot always be edited by the person who
+spotted the mistake, and a delegate may be appointed before MyCase knows. Each
+correction is keyed by (form, response_id), which stays stable across fetches,
+and is applied right after flattening, so the CSV, the reports below and
+scripts/send_invitations.py all see the corrected value. A correction whose
+response_id is gone is reported as stale instead of silently doing nothing:
+
+  corrections:
+    - form: kickoff
+      response_id: "2"
+      student: Carmel Verhaeghe        # sanity check, warned if it mismatches
+      set: {date: "2027-01-21"}
+      note: "Student e-mailed: the slot picked was wrong"
+  delegates:                           # used when MyCase has no delegate yet
+    - student: Carmel Verhaeghe
+      delegate: {display_name: "Azarakhsh Rafiee", email: arafiee@tudelft.nl}
+      note: "Appointed by e-mail; not in MyCase yet"
+
 Both outputs are checked against the rest of the site data:
 
   - assessment registrations that have no open MyCase case (no entry in
@@ -73,6 +94,7 @@ OUT_DIR = REPO_ROOT / "registrations"
 DEBUG_DIR = OUT_DIR / "_debug"
 ASSESSMENTS_CSV = OUT_DIR / "assessments.csv"
 TOPICS_CSV = OUT_DIR / "topics.csv"
+CORRECTIONS_FILE = OUT_DIR / "corrections.yml"
 ONGOING_YML = REPO_ROOT / "_data" / "ongoing_theses.yml"
 MYCASE_INDEX = REPO_ROOT / "mycase" / "mycase_index.csv"
 
@@ -359,6 +381,80 @@ def flatten_topic(rows: list, titles: dict) -> list:
 
 
 # --------------------------------------------------------------------------
+# Hand corrections
+# --------------------------------------------------------------------------
+
+def load_corrections(path: Path = CORRECTIONS_FILE) -> dict:
+    """registrations/corrections.yml -> {fields, delegates, path}.
+
+    fields    {(form, response_id): correction item}
+    delegates {normalised student: delegate item}
+    """
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except FileNotFoundError:
+        return {"fields": {}, "delegates": {}, "path": path}
+    fields = {}
+    for item in data.get("corrections") or []:
+        key = (str(item.get("form", "")).strip().lower(),
+               str(item.get("response_id", "")).strip())
+        if key[1]:
+            fields[key] = item
+    delegates = {}
+    for item in data.get("delegates") or []:
+        name = normalise(str(item.get("student", "")))
+        if name:
+            delegates[name] = item
+    return {"fields": fields, "delegates": delegates, "path": path}
+
+
+def apply_corrections(rows: list, corrections: dict) -> tuple:
+    """Overwrite fields of the matching responses in place.
+
+    Returns (notes about what was applied, stale (form, response_id) keys).
+    """
+    applied, used = [], set()
+    for row in rows:
+        key = (row["form"].strip().lower(), str(row["response_id"]).strip())
+        item = corrections["fields"].get(key)
+        if item is None:
+            continue
+        used.add(key)
+        expected = normalise(str(item.get("student", "")))
+        if expected and normalise(row["student"]) != expected:
+            applied.append(f"! {item.get('form')} response {key[1]} is "
+                           f"{row['student']}, but the correction names "
+                           f"{item.get('student')} -- applied anyway")
+        changes = []
+        for field, value in (item.get("set") or {}).items():
+            old = row.get(field, "")
+            row[field] = str(value)
+            changes.append(f"{field} {old!r} -> {value!r}")
+        note = f" -- {item['note']}" if item.get("note") else ""
+        applied.append(f"{row['student'] or key[1]} ({item.get('form')}): "
+                       f"{', '.join(changes) or 'nothing set'}{note}")
+    stale = sorted(set(corrections["fields"]) - used)
+    return applied, stale
+
+
+def report_corrections(applied: list, stale: list, delegates: dict) -> None:
+    if not (applied or stale or delegates):
+        return
+    print("\n=== corrections (registrations/corrections.yml) ===", flush=True)
+    for line in applied:
+        print(f"  {line}")
+    for form, response_id in stale:
+        print(f"  ! no {form} response {response_id} anymore -- "
+              f"stale correction, remove it")
+    for item in delegates.values():
+        delegate = item.get("delegate") or {}
+        note = f" -- {item['note']}" if item.get("note") else ""
+        print(f"  {item.get('student')}: delegate "
+              f"{delegate.get('display_name', '?')} "
+              f"<{delegate.get('email', '?')}>{note}")
+
+
+# --------------------------------------------------------------------------
 # Cross-check against the open MyCase cases
 # --------------------------------------------------------------------------
 
@@ -609,9 +705,13 @@ def main() -> int:
     finally:
         session.close()
 
+    corrections = load_corrections()
+    applied, stale = apply_corrections(assessments, corrections)
+
     write_csv(ASSESSMENTS_CSV, FIELDS, assessments)
     write_csv(TOPICS_CSV, TOPIC_FIELDS, topics)
 
+    report_corrections(applied, stale, corrections["delegates"])
     report_assessments(assessments)
     report_topics(topics, fill=args.fill)
     return 0
