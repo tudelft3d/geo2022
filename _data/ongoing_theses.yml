@@ -22,6 +22,24 @@
     aims to show how physics constraints and simulated inputs improve accuracy
     as time since the last overpass grows.
   image: phuonganh.jpg
+- surname: Nurmohamed
+  name: Faried
+  cohort: 2026sep
+  phase: Midterm
+  title: 'Measuring the In-Between: Integrating Social and Spatial Data to
+    Assess Urban Interstices in Amsterdam'
+  supervisors: Daniele Cannatella; Claudiu Forgaci
+  summary: This thesis proposal develops a spatial index for assessing urban
+    interstices, the weakly defined in-between public spaces of Amsterdam's
+    Zuidoost and Nieuw-West districts, where underused leftover spaces coincide
+    with lagging liveability and social contact. Standardised field observations
+    of public life, collected with an adapted Public Life Data Protocol, are
+    combined with open spatial data on physical and microclimate conditions
+    such as sun, shade and wind in a spatial database. Per-site indicators
+    are normalised, weighted and aggregated into an index that is validated
+    against existing assessment tools, revealing each interstice's strengths
+    and weaknesses to guide public space design.
+  image: faried.jpg
 - surname: Schoonderwoerd
   name: Kelly
   cohort: 2026sep
@@ -100,24 +118,6 @@
     vision and machine learning'
   supervisors: Liangliang Nan; Jantien Stoter
   needs_summary: true
-- surname: Nurmohamed
-  name: Faried
-  cohort: 2026sep
-  phase: Kick-off
-  title: 'Measuring the In-Between: Integrating Social and Spatial Data to
-    Assess Urban Interstices in Amsterdam'
-  supervisors: Daniele Cannatella; Claudiu Forgaci
-  summary: This thesis proposal develops a spatial index for assessing urban
-    interstices, the weakly defined in-between public spaces of Amsterdam's
-    Zuidoost and Nieuw-West districts, where underused leftover spaces coincide
-    with lagging liveability and social contact. Standardised field observations
-    of public life, collected with an adapted Public Life Data Protocol, are
-    combined with open spatial data on physical and microclimate conditions
-    such as sun, shade and wind in a spatial database. Per-site indicators
-    are normalised, weighted and aggregated into an index that is validated
-    against existing assessment tools, revealing each interstice's strengths
-    and weaknesses to guide public space design.
-  image: faried.jpg
 - surname: Palli
   name: Evangelia
   cohort: 2026sep
@@ -178,6 +178,14 @@
   phase: Kick-off
   title: Multi-temporal 3D point cloud analysis for landscape change detection
   supervisors: Azarakhsh Rafiee; Roderik Lindenbergh
+  needs_summary: true
+- surname: Veeranki
+  name: Akhil
+  cohort: 2026sep
+  phase: Kick-off
+  title: Learning latent representations of pedestrian-level urban wind fields
+    from RANS simulations
+  supervisors: Clara Garcia Sanchez; Themis Vargiemezis
   needs_summary: true
 - surname: Verhaeghe
   name: Carmel
@@ -248,14 +256,6 @@
   cohort: 2026sep
   phase: Preparation
   supervisors: Martijn Meijers; Edward Verbree
-  needs_summary: true
-- surname: Veeranki
-  name: Akhil
-  cohort: 2026sep
-  phase: Preparation
-  title: Learning latent representations of pedestrian-level urban wind fields
-    from RANS simulations
-  supervisors: Clara Garcia Sanchez; Themis Vargiemezis
   needs_summary: true
 - surname: Ziegler
   name: Tejas
