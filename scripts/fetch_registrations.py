@@ -50,6 +50,9 @@ response_id is gone is reported as stale instead of silently doing nothing:
       delegate: {display_name: "Azarakhsh Rafiee", email: arafiee@tudelft.nl}
       note: "Appointed by e-mail; not in MyCase yet"
 
+A third section, `invitations`, is not used here but by
+scripts/kickoff_overview.py, for the invitations already sent by hand.
+
 Both outputs are checked against the rest of the site data:
 
   - assessment registrations that have no open MyCase case (no entry in
@@ -503,7 +506,7 @@ def report_assessments(rows: list) -> None:
         if not row["date"]:
             problems.append(f"{row['student'] or row['response_id']} "
                             f"({row['form']}) has no date")
-        if not row["room"] or row["room"].upper() == "TBA":
+        if not row["room"] or row["room"].strip().upper() in {"TBA", "TBD", "-"}:
             problems.append(f"{row['student'] or row['response_id']} "
                             f"({row['form']}) has no room yet")
         if current and row["student"] and normalise(row["student"]) not in current:

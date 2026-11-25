@@ -114,6 +114,21 @@ python3 scripts/update_theses.py
 # every fetch, with a note and a stale-entry warning.
 python3 scripts/fetch_registrations.py          # add --login / --fill
 
+# Build the Kick-off overview spreadsheet for the faculty admins from the
+# registrations (corrections applied) + topics + mycase/cases/*.json +
+# _data/ongoing_theses.yml: one table row per assessment with date/time,
+# room, student number and e-mail, thesis title, supervisors and delegate,
+# an "Invited" column fed by the hand-sent invitations recorded in
+# registrations/corrections.yml, and an "Open items" sheet for missing
+# rooms/delegates and rooms booked twice. A "Nov 2026" sheet carries last
+# round's kick-offs (registrations/previous_kickoffs.yml, cross-checked
+# against MyCase's planning tab) and a "Delegate tally" counts them per
+# person across both rounds, for balancing the delegate role. Writes
+# registrations/kickoff_overview.xlsx (gitignored: names, numbers, e-mails);
+# --csv also writes a plain CSV of the current round, --form greenlight
+# tabulates the other form.
+python3 scripts/kickoff_overview.py             # add --csv / --form greenlight
+
 # Send the Kick-off and Green-light calendar invitations: joins the
 # registrations with the people in mycase/cases/*.json, holds an invitation
 # back until MyCase has the supervisory team and the delegate, and exports the
@@ -162,7 +177,11 @@ After each graduation round (or whenever, really):
    `registrations/corrections.yml` (keyed by response_id, with a note);
    `--fill` copies a topic title / 1st supervisor that MyCase does not
    have yet into `_data/ongoing_theses.yml` — review that with
-   `git diff`. Then appoint the delegates. Once the room is known and the
+   `git diff`. Then appoint the delegates. For the faculty admins,
+   `python3 scripts/kickoff_overview.py` turns the registrations into the
+   overview sheet (`registrations/kickoff_overview.xlsx`) with the rooms,
+   student numbers and delegates filled in as far as they are known. Once
+   the room is known and the
    delegate is in MyCase, `python3 scripts/send_invitations.py --batch`
    exports the calendar invitations, which you paste into the Power
    Automate flow (`scripts/invitation_flow.md`) and then read back with
@@ -294,6 +313,7 @@ Images (`ongoing/img/<firstname>.jpg`, RGB JPEG ≤ 800 px wide):
 | `scripts/fetch_mycase.py` | MyCase metadata fetcher (output gitignored) |
 | `scripts/update_theses.py` | Syncs ongoing theses with MyCase open cases |
 | `scripts/fetch_registrations.py` | Pulls the assessment registrations and thesis-topic picks from the Microsoft Forms |
+| `scripts/kickoff_overview.py` | Builds the Kick-off overview spreadsheet for the faculty admins (`registrations/kickoff_overview.xlsx`), with the previous round and a delegate tally |
 | `scripts/send_invitations.py` | Turns the registrations into Outlook invitations: gates on the delegate/room, exports a batch for a standard-connector Power Automate flow, imports the event ids back (dry-run, `--test`, idempotent state) |
 | `scripts/invitation_flow.md` | Recipe for that Power Automate flow (manual trigger, batch, results e-mail; premium HTTP variant noted) |
 | `scripts/enrich_geotheses.py` | Cleans/enriches the archive from repository records + MyCase |
