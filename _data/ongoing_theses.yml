@@ -96,6 +96,15 @@
     a CAVE Environment'
   supervisors: Ken Arroyo Ohori; Steffen Nijhuis
   needs_summary: true
+- surname: Holub
+  name: Emil
+  cohort: 2026sep
+  phase: Kick-off
+  title: Multi-sensor mapping of vegetation structure using radiative transfer
+    simulations for nitrogen deposition modelling in the Veluwe, the Netherlands
+  supervisors: Azarakhsh Rafiee; Joris Timmermans; Roderik Lindenbergh; Mahmoud
+    Ahmed
+  needs_summary: true
 - surname: Kok
   name: Thys
   cohort: 2026sep
@@ -125,6 +134,12 @@
   title: Improving Building Performance Prediction through Physics-aware Bayesian
     Neural Network (BNN)
   supervisors: Azarakhsh Rafiee; Justin Schembri
+  needs_summary: true
+- surname: Pradeep
+  name: Niranjan
+  cohort: 2026sep
+  phase: Kick-off
+  supervisors: Martijn Meijers; Edward Verbree
   needs_summary: true
 - surname: Prikazchikov
   name: Stepan
@@ -177,7 +192,7 @@
   cohort: 2026sep
   phase: Kick-off
   title: Multi-temporal 3D point cloud analysis for landscape change detection
-  supervisors: Azarakhsh Rafiee; Roderik Lindenbergh
+  supervisors: Azarakhsh Rafiee; Roderik Lindenbergh; Daan Hulskemper
   needs_summary: true
 - surname: Veeranki
   name: Akhil
@@ -216,25 +231,10 @@
   cohort: 2026sep
   phase: Preparation
   needs_summary: true
-- surname: Groeneveld
-  name: Timber
-  cohort: 2026sep
-  phase: Preparation
-  title: Air temperature estimation through thermal satellite imagery
-  supervisors: Azarakhsh Rafiee; Joris Timmermans
-  needs_summary: true
 - surname: Gujda
   name: Henryk
   cohort: 2026sep
   phase: Preparation
-  needs_summary: true
-- surname: Holub
-  name: Emil
-  cohort: 2026sep
-  phase: Preparation
-  title: Multi-sensor mapping of vegetation structure using radiative transfer
-    simulations for nitrogen deposition modelling in the Veluwe, the Netherlands
-  supervisors: Azarakhsh Rafiee; Joris Timmermans; Roderik Lindenbergh
   needs_summary: true
 - surname: Huissen
   name: Karlijn
@@ -250,12 +250,6 @@
   title: Designing an Impact Assessment Module for a Climate Adaptation Decision
     Support System
   supervisors: Daniele Cannatella; Ken Arroyo Ohori
-  needs_summary: true
-- surname: Pradeep
-  name: Niranjan
-  cohort: 2026sep
-  phase: Preparation
-  supervisors: Martijn Meijers; Edward Verbree
   needs_summary: true
 - surname: Ziegler
   name: Tejas
