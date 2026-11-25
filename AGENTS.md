@@ -15,7 +15,8 @@ jekyll serve --trace
 jekyll build --trace
 
 # Pull thesis metadata (title, supervisors, planning, agreements, ...) for
-# all open + closed cases from MyCase into mycase/ (gitignored; requires
+# every MyCase case whatever its status (open, closed, on-hold,
+# closed-discontinued, ...) into mycase/ (gitignored; requires
 # NetID + MFA login in a browser window on first run, python requests +
 # playwright). Use to check whether _data/theses_*.yml is complete. Fake
 # students registered to test MyCase (e.g. Friso Kaljee, student number

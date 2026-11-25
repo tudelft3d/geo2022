@@ -88,8 +88,8 @@ def main():
         print(f"No {eg.MYCASE_CSV} — run scripts/fetch_mycase.py first.")
         return 1
     with eg.MYCASE_CSV.open(encoding="utf-8") as f:
-        open_cases = [r for r in csv.DictReader(f) if r["status"] == "open"
-                      and not eg.mycase_ignored(r)]
+        all_cases = [r for r in csv.DictReader(f) if not eg.mycase_ignored(r)]
+    open_cases = [r for r in all_cases if r["status"] == "open"]
 
     entries = yaml.safe_load(DATA_FILE.read_text()) or []
 
@@ -134,9 +134,18 @@ def main():
     # report pre-existing entries without an open case
     orphans = [e for e in entries if e not in matched]
     for e in orphans:
-        notes.append(f"NOT OPEN ANYMORE: {e.get('name')} {e.get('surname')} "
-                     f"({e.get('cohort')}) — move to the archive with "
-                     "scripts/enrich_geotheses.py")
+        label = f"{e.get('name')} {e.get('surname')}"
+        # a case that is neither open nor closed did not end in a thesis:
+        # there is nothing to archive, so say what it is instead
+        other = next((r for r in all_cases
+                      if r["status"] not in ("open", "closed")
+                      and eg.names_match(e, r["student_name"])), None)
+        if other:
+            notes.append(f"NOT OPEN: {label} ({e.get('cohort')}) — MyCase "
+                         f"case is '{other['status']}'")
+        else:
+            notes.append(f"NOT OPEN ANYMORE: {label} ({e.get('cohort')}) — "
+                         "move to the archive with scripts/enrich_geotheses.py")
     if args.prune and orphans:
         entries = matched
         notes.append(f"PRUNED {len(orphans)} entry(ies)")

@@ -2,7 +2,8 @@
 """Fetch MSc graduation case metadata from MyCase (mycase.tudelft.nl) for
 maintaining the thesis lists on this site.
 
-Pulls every Geomatics graduation case (open and closed) and extracts the
+Pulls every Geomatics graduation case, whatever its status (open, closed,
+on-hold, closed-discontinued, closed-rejected, ...), and extracts the
 five useful tabs:
 
   Summary       course (code/year/EC), student info, entry/green-light
@@ -19,8 +20,10 @@ comments and must never end up on the public site):
   mycase/mycase_index.csv     one row per case with the flattened useful
                               fields, including a suggested website cohort
                               (e.g. 2025sep) derived from the start date
-  mycase/cases/*.json         the raw tab content per case; private contact
-                              details (home address etc.) are stripped
+  mycase/cases/*.json         the raw tab content per student (the open,
+                              else closed, else newest case when a student
+                              has several); private contact details (home
+                              address etc.) are stripped
 
 Login goes through SURFconext -> TU Delft SSO (NetID + MFA) in a browser
 window that opens automatically; a persistent profile and rolling refresh
@@ -286,13 +289,18 @@ class MyCase:
             raise RuntimeError(f"POST {url} -> {r.status_code}: {r.text[:200]}")
         return r.json()
 
-    def search_cases(self, status: str) -> list:
-        """All msc-gra cases with the given status ('open' or 'closed')."""
+    def search_cases(self) -> list:
+        """All msc-gra cases whatever their status. An empty statusFilter
+        matches every status; each row's own Status column says which one
+        it is (open, closed, on-hold, closed-discontinued, closed-rejected).
+        Searching per status instead would silently drop whichever status
+        is not asked for — an on-hold case then just vanishes from the
+        cache and looks deleted."""
         body = {
             "documentDefinitionName": "msc-gra",
             "searchOperator": "AND",
             "assigneeFilter": "ALL",
-            "statusFilter": [status],
+            "statusFilter": [],
             "caseTagsFilter": [],
         }
         key_map = {}
@@ -312,9 +320,8 @@ class MyCase:
                     if col and item.get("value") is not None:
                         case[col] = str(item["value"])
                 case["case_uuid"] = row.get("id", "")
-                case["status"] = status
                 cases.append(case)
-            print(f"  {status} search page {page_no}: "
+            print(f"  search page {page_no}: "
                   f"{len(data.get('content', []))} rows "
                   f"({len(cases)}/{data.get('totalElements', '?')})", flush=True)
             if data.get("last", True) or not data.get("content"):
@@ -431,10 +438,25 @@ def strip_private(content):
     return content
 
 
+def case_stem(case: dict) -> str:
+    name = normalise_name(case.get("student_name", "?"))
+    stem = f"{case.get('student_number', '?')} {name.lower()}"
+    return re.sub(r"[^\w.-]+", " ", stem).strip().replace(" ", "_")
+
+
+def case_rank(case: dict) -> tuple:
+    """Which of a student's cases the cache keeps: open before closed
+    before anything else (a discontinued or rejected start), then the
+    newest."""
+    created = parse_date(case.get("created_on", ""))
+    return ({"open": 0, "closed": 1}.get(case.get("status"), 2),
+            -(created.timestamp() if created else 0))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--limit", type=int, default=None,
-                    help="only process the first N cases per status (testing)")
+                    help="only process the first N cases (testing)")
     args = ap.parse_args()
 
     tokens = Tokens.try_load()
@@ -447,7 +469,7 @@ def main() -> int:
         login_via_browser(tokens)
 
     mc = MyCase(tokens)
-    cases = mc.search_cases("closed") + mc.search_cases("open")
+    cases = mc.search_cases()
     cases = [c for c in cases
              if c.get("student_number", "") not in IGNORED_MYCASE_NUMBERS
              and c.get("student_name", "").strip() not in IGNORED_MYCASE_NAMES]
@@ -456,6 +478,17 @@ def main() -> int:
     print(f"Collected {len(cases)} cases.", flush=True)
 
     CASES_DIR.mkdir(parents=True, exist_ok=True)
+    # A student can have several cases (a discontinued start and a fresh
+    # one). The case files are one per student — the other scripts look
+    # them up by name — so only the most relevant case is cached; every
+    # case still gets its row in the index.
+    best = {}
+    for case in cases:
+        stem = case_stem(case)
+        if stem not in best or case_rank(case) < case_rank(best[stem]):
+            best[stem] = case
+    keep = {c["case_uuid"] for c in best.values()}
+
     rows = []
     for idx, case in enumerate(cases, 1):
         name = normalise_name(case.get("student_name", "?"))
@@ -468,13 +501,15 @@ def main() -> int:
             except Exception as e:
                 print(f"    !! tab/{tab}: {e}", flush=True)
                 tabs[tab] = None
-        stem = f"{case.get('student_number', '?')} {name.lower()}"
-        stem = re.sub(r"[^\w.-]+", " ", stem).strip().replace(" ", "_")
-        (CASES_DIR / f"{stem}.json").write_text(json.dumps({
-            "search": {k: v for k, v in case.items() if k != "case_uuid"},
-            "case_uuid": case.get("case_uuid", ""),
-            "tabs": {t: strip_private(c) for t, c in tabs.items()},
-        }, indent=1, ensure_ascii=False))
+        if case["case_uuid"] in keep:
+            (CASES_DIR / f"{case_stem(case)}.json").write_text(json.dumps({
+                "search": {k: v for k, v in case.items() if k != "case_uuid"},
+                "case_uuid": case.get("case_uuid", ""),
+                "tabs": {t: strip_private(c) for t, c in tabs.items()},
+            }, indent=1, ensure_ascii=False))
+        else:
+            print("    (this student has a more relevant case; only the "
+                  "index row is kept)", flush=True)
         rows.append(flatten(case, tabs))
         print(f"    {rows[-1]['phase'] or 'no phase'} | "
               f"{rows[-1]['thesis_title'][:55] or '(no title yet)'}", flush=True)
@@ -485,6 +520,14 @@ def main() -> int:
         w.writerows(rows)
     print(f"\nWrote {INDEX_CSV} ({len(rows)} rows)", flush=True)
     print(f"Raw tab content in {CASES_DIR}/", flush=True)
+
+    print("\n=== status summary ===")
+    for status in sorted({r["status"] for r in rows}):
+        group = [r["student_name"] for r in rows if r["status"] == status]
+        # the rare statuses are the ones to act on, so name them
+        names = ("" if status in ("open", "closed")
+                 else ": " + ", ".join(sorted(group)))
+        print(f"{status or '(no status)'}: {len(group)}{names}")
 
     filled = [r for r in rows if r["human_participation"]]
     yes = [r["student_name"] for r in rows if r["human_participation"] == "yes"]
