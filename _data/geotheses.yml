@@ -137,7 +137,7 @@
   name: Xinya
   title: Recovering Visual Saliency from Intrinsic Properties of 3D Gaussian
     Splatting
-  supervisors: Martijn Meijers; Liangliang Nan
+  supervisors: Liangliang Nan; Martijn Meijers
   year: 2026
   graduation_date: '2026-06-17'
   link: https://resolver.tudelft.nl/uuid:d1148812-2a69-4d6b-b956-9560897e8b1d
@@ -548,7 +548,7 @@
 - surname: Pille
   name: Julia
   title: Seabed Fingerprinting for Maritime Navigation in GNSS-Denied Environments
-  supervisors: Robert Voûte; Liangliang Nan; Roderik Lindenbergh
+  supervisors: Liangliang Nan; Robert Voûte; Roderik Lindenbergh
   year: 2026
   graduation_date: '2026-06-18'
   link: https://resolver.tudelft.nl/uuid:3da9ea32-06b5-444a-bca2-5a0ffec282b2
@@ -1284,6 +1284,7 @@
   link: https://resolver.tudelft.nl/uuid:4a31d2f4-1615-4afb-a2d8-a9cbfd1530b2
   image: 2025_Cheng.jpg
   github: https://github.com/appleadele/Roof-Structure-Extraction-from-Remote-Sensing-Images.git
+  paper: https://doi.org/10.5194/isprs-annals-XII-4-W1-2026-81-2026
   abstract: 'This thesis presents a method for extracting structured roof
     surfaces from remote sensing images. It achieved this by combining semantic
     segmentation with polygon-based refinement, which allows rooftop boundaries
@@ -5522,7 +5523,7 @@
   uuid: 27085fd4-654a-4748-92d0-61563fe6040c
 - surname: Wang
   name: Linjun
-  title: Detailed Facade Reconstruction for Mahattan-world Buildings
+  title: Detailed Facade Reconstruction for Manhattan-world Buildings
   supervisors: Liangliang Nan
   year: 2022
   graduation_date: '2022-06-23'
