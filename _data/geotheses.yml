@@ -2342,7 +2342,7 @@
   name: Constantijn
   title: Visualizing massive computation fluid dynamic outputs in game engines
     using voxelization and dynamic loading
-  supervisors: Clara García Sánchez
+  supervisors: Clara García Sánchez; Hugo Ledoux
   year: 2024
   graduation_date: '2024-04-10'
   link: https://resolver.tudelft.nl/uuid:605302d7-8939-416a-8488-ff48842b02ec
@@ -2521,7 +2521,7 @@
 - surname: Hengelmolen
   name: Maren
   title: Urban computational fluid dynamics simulations set-up validations
-  supervisors: Clara García Sánchez
+  supervisors: Clara García Sánchez; Hugo Ledoux
   year: 2024
   graduation_date: '2024-01-16'
   link: https://resolver.tudelft.nl/uuid:4bfbc01f-1681-4640-9b00-c1a800a4f74d
@@ -4491,7 +4491,7 @@
 - surname: Fratzeskou
   name: Christina
   title: From GIS to 3D flow simulations in urban environments
-  supervisors: Clara García Sánchez
+  supervisors: Clara García Sánchez; Hugo Ledoux
   year: 2022
   graduation_date: '2022-10-31'
   link: https://resolver.tudelft.nl/uuid:a603d34f-997c-4fa2-8538-db018f5b6fec
@@ -6940,7 +6940,7 @@
   name: Maria
   title: Comparison of Remotely Sensed and Volunteered Geographic Information
     for water reservoirs
-  supervisors: Clara García Sánchez
+  supervisors: Clara García Sánchez; Balázs Dukai
   year: 2020
   graduation_date: '2020-11-09'
   link: https://resolver.tudelft.nl/uuid:03bd4cce-6852-4784-b192-05cd02bd2106
