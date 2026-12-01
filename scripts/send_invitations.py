@@ -107,6 +107,8 @@ RULES_URL = "https://geomatics.bk.tudelft.nl/geo2022/rules/"
 UID_DOMAIN = "geo2022.bk.tudelft.nl"
 TIME_RE = re.compile(r"(\d{1,2}):(\d{2})\s*[-\u2013\u2014]\s*(\d{1,2}):(\d{2})")
 EMPTY_ROOMS = {"", "TBA", "TBD", "TBC", "?"}
+# The planning milestones MyCase tracks, per assessment form.
+MILESTONES = {"kickoff": "kick-off", "greenlight": "greenlight"}
 
 
 # --------------------------------------------------------------------------
@@ -251,7 +253,9 @@ def case_records() -> dict:
         student = summary.get("studentInfo") or {}
         project = tabs.get("project") or summary.get("project") or {}
         team = (tabs.get("stakeholders") or {}).get("team") or {}
-        planning = (tabs.get("planning") or {}).get("currentPlanning") or {}
+        planning_tab = tabs.get("planning") or {}
+        planning = planning_tab.get("currentPlanning") or {}
+        planning_meta = planning_tab.get("currentMetaData") or {}
 
         name = search.get("student_name") or student.get("name") or ""
         key = normalise(name)
@@ -274,11 +278,30 @@ def case_records() -> dict:
             "delegate": delegate,
             "plan": {"kickoff": planning.get("kick-off", ""),
                      "greenlight": planning.get("greenlight", "")},
+            "plan_booked": {form: mycase_slot(planning_meta.get(milestone))
+                            for form, milestone in MILESTONES.items()},
         }
         if key in out and out[key]["status"] == "open" and record["status"] != "open":
             continue
         out[key] = record
     return out
+
+
+def mycase_slot(meta) -> dict:
+    """A MyCase planning milestone's booked slot, or {} when it has none.
+
+    MyCase rolls the planning dates in `currentPlanning` forward on its own
+    (they are nominal, and often already set to a date nobody agreed on), so a
+    date there means nothing by itself. Only when the milestone's metadata
+    carries both a time and a room has someone actually booked it, and only
+    then is its date worth comparing with the registration form.
+    """
+    meta = meta or {}
+    time = str(meta.get("time") or "").strip()
+    room = str(meta.get("location") or "").strip()
+    if not time or room.upper() in EMPTY_ROOMS:
+        return {}
+    return {"time": time, "room": room}
 
 
 def read_rows(path: Path = ASSESSMENTS_CSV):
@@ -312,9 +335,8 @@ def read_rows(path: Path = ASSESSMENTS_CSV):
 def corrected_date_responses() -> set:
     """{(form, response_id)} whose date was corrected in corrections.yml.
 
-    A corrected date is authoritative, so MyCase's nominal planning is not
-    compared against it; that check is only a typo detector for responses
-    nobody has corrected.
+    A corrected date is authoritative, so MyCase is not compared against it;
+    that check is only a typo detector for responses nobody has corrected.
     """
     try:
         data = yaml.safe_load(CORRECTIONS_FILE.read_text(encoding="utf-8")) or {}
@@ -507,10 +529,16 @@ def build_invites(rows: list, cases: dict, config: dict, args) -> list:
             if not (case.get("delegate") or {}).get("email"):
                 waiting.append("no delegate appointed in MyCase")
             planned = case.get("plan", {}).get(form, "")
+            booked = (case.get("plan_booked") or {}).get(form) or {}
             corrected = (form, str(row.get("response_id", ""))) in corrected_dates
-            if planned and date and planned != date.isoformat() and not corrected:
-                warnings.append(f"MyCase planning says {planned} for the "
-                                f"{FORMS[form].lower()}")
+            # Only a booked slot (a time and a room in MyCase) makes MyCase's
+            # date meaningful: until then it is the nominal planning date,
+            # which the system rolls forward by itself.
+            if booked and planned and date and not corrected \
+                    and planned != date.isoformat():
+                warnings.append(f"MyCase has a booked {booked['time']} slot on "
+                                f"{planned} for the {FORMS[form].lower()}, the "
+                                f"form says {date.isoformat()}")
 
         invite = make_invite(form, student, date, times, room, case,
                              problems, waiting, warnings)

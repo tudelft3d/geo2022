@@ -135,7 +135,10 @@ python3 scripts/kickoff_overview.py             # add --csv / --form greenlight
 # back until MyCase has the supervisory team and the delegate, and exports the
 # ready ones as one JSON batch for a Power Automate flow (standard connectors
 # only; scripts/invitation_flow.md) that creates the Outlook meetings and
-# mails the attendees. Paste the batch into the flow, then import the event
+# mails the attendees. MyCase's planning dates are nominal (it rolls them
+# forward itself), so a date there is only compared with the form -- and only
+# warned about -- once that milestone carries a time and a room, i.e. an
+# actual booking. Paste the batch into the flow, then import the event
 # ids it mails back. Idempotent through registrations/invitations_state.json:
 # an edited date/time/room/attendee list becomes an update, a vanished
 # registration can be cancelled (--cancel-missing). Dry run by default;
