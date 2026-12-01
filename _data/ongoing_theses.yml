@@ -73,6 +73,14 @@
     object storage keeps repositories compact. The expected outcome is a scalable,
     user-friendly tool for tracking a city model''s development over time.'
   image: mark.jpg
+- surname: Baysal
+  name: Arda
+  cohort: 2026sep
+  phase: Kick-off
+  title: Monitoring sand dune erosion along coastlines using remote sensing
+    data
+  supervisors: Azarakhsh Rafiee; Roderik Lindenbergh
+  needs_summary: true
 - surname: Cermann
   name: Moritz
   cohort: 2026sep
@@ -218,13 +226,11 @@
     for local wind measurements
   supervisors: Clara Garcia Sanchez; Themis Vargiemezis
   needs_summary: true
-- surname: Baysal
-  name: Arda
+- surname: Żołnowska
+  name: Marta
   cohort: 2026sep
-  phase: Preparation
-  title: Monitoring sand dune erosion along coastlines using remote sensing
-    data
-  supervisors: Azarakhsh Rafiee; Roderik Lindenbergh
+  phase: Kick-off
+  supervisors: Azarakhsh Rafiee; Joris Timmermans
   needs_summary: true
 - surname: Deuten
   name: Simon
@@ -257,12 +263,6 @@
   phase: Preparation
   title: Comparative techniques for (PRIMo) flood modelling time-series analysis
   supervisors: Clara Garcia Sanchez; Nikolaj Mücke
-  needs_summary: true
-- surname: Żołnowska
-  name: Marta
-  cohort: 2026sep
-  phase: Preparation
-  supervisors: Azarakhsh Rafiee; Joris Timmermans
   needs_summary: true
 - surname: Garcia Mezo
   name: Juan
@@ -305,7 +305,8 @@
   name: Segher
   cohort: 2025sep
   phase: Green light
-  title: Downscaling ECOSTRESS Land Surface Temperature using Deep Learning
+  title: 'Learning fine-scale land surface temperature from coarse thermal
+    observations: Spatial structure and calibration under weak supervision'
   supervisors: Azarakhsh Rafiee; Roderik Lindenbergh
   summary: This thesis proposes a physics-guided deep learning framework to
     downscale ECOSTRESS land surface temperature (LST) data from ~70 m to
