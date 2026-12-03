@@ -484,6 +484,33 @@ def normalise(name: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z ]", "", name.lower())).strip()
 
 
+MISSING_ROOMS = {"TBA", "TBD", "-"}
+
+
+def normalise_room(room: str) -> str:
+    """Canonical room code: "Room-08.01.West.555" -> "01.West.555".
+
+    The registration form carries a "Room-" prefix and the Bouwkunde building
+    number, neither of which belongs to the room name, and it separates the
+    parts of a code with spaces or pluses where the room signs use dots. With
+    both cleaned up, the same room always shows up under one name. The missing
+    markers and plain names without digits ("Hall P") are left alone.
+    """
+    text = re.sub(r"\s+", " ", str(room or "")).strip()
+    if not text or text.upper() in MISSING_ROOMS:
+        return text
+    text = re.sub(r"^room[-\s]+", "", text, flags=re.I)
+    if "+" in text or re.search(r"\d", text):
+        text = re.sub(r"[\s+]+", ".", text)
+    # "08.01.West.555" -> "01.West.555": the building number is the same for
+    # every room in the building, the floor (01, BG, ...) is what differs.
+    parts = text.split(".")
+    if (len(parts) > 3 and len(parts[0]) == 2 and parts[0].isdigit()
+            and len(parts[1]) == 2 and parts[1].isdigit()):
+        text = ".".join(parts[1:])
+    return text
+
+
 def same_text(a: str, b: str) -> bool:
     """Compare titles/supervisor names ignoring case and spacing."""
     return re.sub(r"\s+", " ", a).strip().casefold() == \
@@ -506,7 +533,7 @@ def report_assessments(rows: list) -> None:
         if not row["date"]:
             problems.append(f"{row['student'] or row['response_id']} "
                             f"({row['form']}) has no date")
-        if not row["room"] or row["room"].strip().upper() in {"TBA", "TBD", "-"}:
+        if not row["room"] or row["room"].strip().upper() in MISSING_ROOMS:
             problems.append(f"{row['student'] or row['response_id']} "
                             f"({row['form']}) has no room yet")
         if current and row["student"] and normalise(row["student"]) not in current:
@@ -710,6 +737,8 @@ def main() -> int:
 
     corrections = load_corrections()
     applied, stale = apply_corrections(assessments, corrections)
+    for row in assessments:
+        row["room"] = normalise_room(row["room"])
 
     write_csv(ASSESSMENTS_CSV, FIELDS, assessments)
     write_csv(TOPICS_CSV, TOPIC_FIELDS, topics)

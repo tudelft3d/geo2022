@@ -41,6 +41,7 @@ import csv
 import datetime as dt
 import itertools
 import json
+import re
 import sys
 import textwrap
 from pathlib import Path
@@ -202,16 +203,33 @@ def parse_stamp(text):
     return None
 
 
+MISSING_ROOMS = {"TBA", "TBD", "-"}
+
+
 def is_missing_room(room):
-    return not room or str(room).strip().upper() in {"TBA", "TBD", "-"}
+    return not room or str(room).strip().upper() in MISSING_ROOMS
 
 
 def clean_room(room):
-    """MyCase writes "room BG+West 560 "; show it without the prefix."""
-    room = (room or "").strip()
-    if room.lower().startswith("room "):
-        room = room[5:].strip()
-    return room
+    """Canonical room code: "room BG+West 560 " and "Room-08.01.West.555"
+    become "BG.West.560" and "01.West.555".
+
+    MyCase prefixes a booked room with "room ", the registration form adds
+    "Room-" plus the Bouwkunde building number, and both mix spaces, pluses
+    and dots as separators. Only those are removed, so a name like "Hall P"
+    is untouched. Same rule as scripts/fetch_registrations.py normalise_room().
+    """
+    text = re.sub(r"\s+", " ", str(room or "")).strip()
+    if is_missing_room(text):
+        return text
+    text = re.sub(r"^room[-\s]+", "", text, flags=re.I)
+    if "+" in text or re.search(r"\d", text):
+        text = re.sub(r"[\s+]+", ".", text)
+    parts = text.split(".")
+    if (len(parts) > 3 and len(parts[0]) == 2 and parts[0].isdigit()
+            and len(parts[1]) == 2 and parts[1].isdigit()):
+        text = ".".join(parts[1:])
+    return text
 
 
 def enrich(student, cases, theses, topics):
