@@ -40,6 +40,24 @@
     against existing assessment tools, revealing each interstice's strengths
     and weaknesses to guide public space design.
   image: faried.jpg
+- surname: Prikazchikov
+  name: Stepan
+  cohort: 2026sep
+  phase: Midterm
+  title: Suitability & Prioritisation of Nature based Solutions in the Mediterranean
+    and Atlantic Coast
+  supervisors: Daniele Cannatella; Claudiu Forgaci
+  summary: This thesis proposal addresses the challenge of planning nature-based
+    solutions in multi-hazard coastal regions by developing a spatial decision
+    support system for the Mediterranean and Atlantic coasts. Using open spatial
+    data and multi-criteria methods, it combines expert pairwise comparisons
+    on hazards, ecosystem services and socio-economic factors with decision-maker
+    preferences to map suitability and rank candidate interventions. Outputs
+    are presented through maps and an interactive viewer, piloted for a Croatian
+    coastal county. The expected outcome is a framework and working tool that
+    provide a transparent evidence base for iterative co-design of climate
+    adaptation portfolios.
+  image: stepan.jpg
 - surname: Schoonderwoerd
   name: Kelly
   cohort: 2026sep
@@ -149,24 +167,6 @@
   phase: Kick-off
   supervisors: Martijn Meijers; Edward Verbree
   needs_summary: true
-- surname: Prikazchikov
-  name: Stepan
-  cohort: 2026sep
-  phase: Kick-off
-  title: Suitability & Prioritisation of Nature based Solutions in the Mediterranean
-    and Atlantic Coast
-  supervisors: Daniele Cannatella; Claudiu Forgaci
-  summary: This thesis proposal addresses the challenge of planning nature-based
-    solutions in multi-hazard coastal regions by developing a spatial decision
-    support system for the Mediterranean and Atlantic coasts. Using open spatial
-    data and multi-criteria methods, it combines expert pairwise comparisons
-    on hazards, ecosystem services and socio-economic factors with decision-maker
-    preferences to map suitability and rank candidate interventions. Outputs
-    are presented through maps and an interactive viewer, piloted for a Croatian
-    coastal county. The expected outcome is a framework and working tool that
-    provide a transparent evidence base for iterative co-design of climate
-    adaptation portfolios.
-  image: stepan.jpg
 - surname: Sanfuentes
   name: Jaime Vergara
   cohort: 2026sep
