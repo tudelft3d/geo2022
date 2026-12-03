@@ -318,7 +318,7 @@ Images (`ongoing/img/<firstname>.jpg`, RGB JPEG ≤ 800 px wide):
 | `scripts/update_theses.py` | Syncs ongoing theses with MyCase open cases |
 | `scripts/fetch_registrations.py` | Pulls the assessment registrations and thesis-topic picks from the Microsoft Forms |
 | `scripts/kickoff_overview.py` | Builds the Kick-off overview spreadsheet for the faculty admins (`registrations/kickoff_overview.xlsx`), with the previous round and a delegate tally |
-| `scripts/send_invitations.py` | Turns the registrations into Outlook invitations: gates on the delegate/room, exports a batch for a standard-connector Power Automate flow, imports the event ids back (dry-run, `--test`, idempotent state) |
+| `scripts/send_invitations.py` | Turns the registrations into Outlook invitations: gates on the delegate/room, exports a batch for a standard-connector Power Automate flow, imports the event ids back (dry-run, `--test`, idempotent state; assessments already invited by hand — recorded in `registrations/corrections.yml` — stay out of the batch) |
 | `scripts/invitation_flow.md` | Recipe for that Power Automate flow (manual trigger, batch, results e-mail; premium HTTP variant noted) |
 | `scripts/enrich_geotheses.py` | Cleans/enriches the archive from repository records + MyCase |
 | `scripts/preferred_names.yml` | Preferred display names for the archive's people (`aliases` = repository/MyCase initials variants) |

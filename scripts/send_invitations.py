@@ -5,7 +5,8 @@ The rest of the pipeline already collects everything an invitation needs:
 
   registrations/assessments.csv   what, when, where (scripts/fetch_registrations.py)
   registrations/corrections.yml   hand corrections to those responses (dates,
-                                  delegates appointed before MyCase knows)
+                                  delegates appointed before MyCase knows,
+                                  invitations already sent by hand)
   mycase/cases/*.json             who: student, supervisors, delegate (scripts/fetch_mycase.py)
 
 This script joins the two, decides which assessments are ready to invite, and
@@ -26,7 +27,10 @@ An assessment is sent only when all of this holds:
   - a delegate has been appointed in MyCase (with an e-mail address), or in
     registrations/corrections.yml as a stand-in until MyCase has one;
   - the form carries a date, a time slot of the right length, and a room;
-  - the date is not in the past.
+  - the date is not in the past;
+  - no invitation for it has been logged as sent by hand in
+    registrations/corrections.yml (those are reported, but stay out of the
+    batch and the outbox, so nobody gets a second meeting).
 
 Anything else is reported as waiting or blocked and never sent. Sending is
 idempotent: the state file remembers what went out, so a second run does
@@ -369,6 +373,27 @@ def delegate_overrides() -> dict:
     return out
 
 
+def hand_invitations() -> dict:
+    """{(form, normalised student): sent date} from corrections.yml.
+
+    An invitation the coordinator already sent by hand is out; it must not
+    reach the flow, or the student and the team get a second meeting. The
+    same `invitations` entries feed the overview sheet's "Invited" column.
+    """
+    try:
+        data = yaml.safe_load(CORRECTIONS_FILE.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for item in data.get("invitations") or []:
+        form = str(item.get("form", "")).strip().lower()
+        key = normalise(str(item.get("student", "")))
+        sent = item.get("date")
+        if form and key and sent:
+            out[(form, key)] = str(sent)
+    return out
+
+
 # --------------------------------------------------------------------------
 # Turning a registration into an invitation
 # --------------------------------------------------------------------------
@@ -465,6 +490,7 @@ def build_invites(rows: list, cases: dict, config: dict, args) -> list:
     slots = slot_table()
     today = dt.date.today()
     delegates = delegate_overrides()
+    handed = hand_invitations()
     corrected_dates = corrected_date_responses()
     invites = []
     for row in rows:
@@ -543,6 +569,12 @@ def build_invites(rows: list, cases: dict, config: dict, args) -> list:
         invite = make_invite(form, student, date, times, room, case,
                              problems, waiting, warnings)
         invite["case"] = case
+        sent = handed.get((form, normalise(student)))
+        if sent:
+            # Already out: keep the notes (a hand-sent invitation can carry a
+            # missing room or delegate), but keep it away from the flow.
+            invite["status"] = "sent"
+            invite["sent_by_hand"] = sent
         invites.append(invite)
     return invites
 
@@ -867,6 +899,8 @@ def write_report(path: Path, invites: list, cancels: list, state: dict,
                   "(`allow_real_send: false`).", ""]
 
     groups = [("Ready", [i for i in invites if i["status"] == "ready"]),
+              ("Invited by hand",
+               [i for i in invites if i["status"] == "sent"]),
               ("Waiting", [i for i in invites if i["status"] == "waiting"]),
               ("Blocked", [i for i in invites if i["status"] == "blocked"])]
     ok = {item["uid"]: item for item in sent if 200 <= item["status"] < 300}
@@ -880,6 +914,8 @@ def write_report(path: Path, invites: list, cancels: list, state: dict,
         for invite in group:
             if invite["uid"] in ok:
                 action = "sent"
+            elif invite["status"] == "sent":
+                action = f"by hand {invite.get('sent_by_hand', '')}".strip()
             else:
                 action = invite.get("action") or (
                     "\u2014" if invite["status"] == "ready" else "")
@@ -939,16 +975,23 @@ def write_report(path: Path, invites: list, cancels: list, state: dict,
         lines.append("")
     if args.batch:
         batch = TEST_BATCH_PATH if args.test else BATCH_PATH
-        lines += ["## Manual flow", "",
-                  f"Batch: `{batch.relative_to(REPO_ROOT)}` ({len(outbox)} "
-                  f"request(s)). Paste its contents into the flow's `payload` "
-                  f"input, run it, then import the e-mail body:", "",
-                  "```sh",
-                  ("pbpaste | python3 scripts/send_invitations.py --test "
-                   "--import-results -" if args.test else
-                   "pbpaste | python3 scripts/send_invitations.py "
-                   "--import-results -"),
-                  "```", ""]
+        if not outbox:
+            lines += ["## Manual flow", "",
+                      f"Nothing to send. `{batch.relative_to(REPO_ROOT)}` "
+                      f"holds an empty batch, so an older one cannot be "
+                      f"pasted by mistake.", ""]
+        else:
+            lines += ["## Manual flow", "",
+                      f"Batch: `{batch.relative_to(REPO_ROOT)}` "
+                      f"({len(outbox)} request(s)). Paste its contents into "
+                      f"the flow's `payload` input, run it, then import the "
+                      f"e-mail body:", "",
+                      "```sh",
+                      ("pbpaste | python3 scripts/send_invitations.py --test "
+                       "--import-results -" if args.test else
+                       "pbpaste | python3 scripts/send_invitations.py "
+                       "--import-results -"),
+                      "```", ""]
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
@@ -1160,32 +1203,38 @@ def main(argv=None) -> None:
 
     pending = [i for i in invites if i.get("action")]
     print(f"  ready {sum(1 for i in invites if i['status'] == 'ready')}, "
+          f"invited by hand "
+          f"{sum(1 for i in invites if i['status'] == 'sent')}, "
           f"waiting {sum(1 for i in invites if i['status'] == 'waiting')}, "
           f"blocked {sum(1 for i in invites if i['status'] == 'blocked')}, "
           f"to send {len(pending) + len(cancels)}", flush=True)
     for invite in invites:
         note = "; ".join(invite["problems"] + invite["waiting"]
                          + invite["warnings"])
+        if invite.get("sent_by_hand"):
+            note = f"already invited by hand on {invite['sent_by_hand']}" + (
+                f"; {note}" if note else "")
         print(f"  {invite['status']:7s} {FORMS.get(invite['form'], '?'):10s} "
               f"{invite['student']:22s} {note}", flush=True)
 
     if args.batch:
         batch_path = TEST_BATCH_PATH if args.test else BATCH_PATH
         pending_path = TEST_PENDING_PATH if args.test else PENDING_PATH
-        if not bodies:
-            print("Nothing to send; no batch written.", flush=True)
-        elif args.test and not (pending[0]["attendees"] if pending else []):
+        if bodies and args.test and not (pending[0]["attendees"] if pending else []):
             die("--test has no recipients: add your own accounts to "
                 "`test_to` in the config, or pass --test-to EMAIL.")
+        if bodies and not args.test and not config.get("allow_real_send"):
+            print("  ! `allow_real_send` is still false: running this "
+                  "batch in the flow will mail students anyway.",
+                  flush=True)
+        hashes = {i["uid"]: i["hash"] for i in invites if i.get("action")}
+        write_batch(bodies, hashes, batch_path, pending_path)
+        print(f"\nBatch: {batch_path.relative_to(REPO_ROOT)} "
+              f"({len(bodies)} request(s))", flush=True)
+        if not bodies:
+            print("  Nothing is left to send; the file is now an empty batch "
+                  "so an older one cannot be pasted by mistake.", flush=True)
         else:
-            if not args.test and not config.get("allow_real_send"):
-                print("  ! `allow_real_send` is still false: running this "
-                      "batch in the flow will mail students anyway.",
-                      flush=True)
-            hashes = {i["uid"]: i["hash"] for i in invites if i.get("action")}
-            write_batch(bodies, hashes, batch_path, pending_path)
-            print(f"\nBatch: {batch_path.relative_to(REPO_ROOT)} "
-                  f"({len(bodies)} request(s))", flush=True)
             print("  1. Power Automate -> Run flow -> paste the file into "
                   "the `payload` input.", flush=True)
             print("  2. Copy the body of the results e-mail, then:", flush=True)
