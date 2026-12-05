@@ -230,6 +230,8 @@
   name: Marta
   cohort: 2026sep
   phase: Kick-off
+  title: Engineering an AI-orchestrated, remote sensing-based assessment of
+    water quality of Lake IJsselmeer
   supervisors: Azarakhsh Rafiee; Joris Timmermans
   needs_summary: true
 - surname: Deuten
@@ -257,6 +259,13 @@
   title: Designing an Impact Assessment Module for a Climate Adaptation Decision
     Support System
   supervisors: Daniele Cannatella; Ken Arroyo Ohori
+  needs_summary: true
+- surname: van Dijk
+  name: Lars
+  cohort: 2026sep
+  phase: Preparation
+  title: Contextual Grounding in GeoBIM for Adaptive Reuse
+  supervisors: Peter van Oosterom
   needs_summary: true
 - surname: Ziegler
   name: Tejas
