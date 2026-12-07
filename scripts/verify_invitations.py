@@ -195,6 +195,31 @@ def person_matches(expected_name: str, actual_name: str) -> bool:
     return eg.names_match(entry, actual_name)
 
 
+def address_matches_name(address: str, name: str) -> bool:
+    """True when an e-mail address looks like the person's name.
+
+    The calendar export carries addresses without display names, so an alias
+    with a different domain (ravi.peters@3dgi.nl for Ravi Peters, whose MyCase
+    address is r.y.peters@tudelft.nl) would otherwise look like a missing
+    attendee. Accept the full name in the local part, or the surname plus the
+    first initial.
+    """
+    local = (address or "").split("@")[0]
+    tokens = [t for t in re.split(r"[^a-z0-9]+", si.normalise(local)) if t]
+    name_tokens = [t for t in si.normalise(name).split() if t]
+    if not tokens or not name_tokens:
+        return False
+    if all(token in tokens for token in name_tokens):
+        return True
+    surname, given = eg.split_full_name(name)
+    surname_tokens = [t for t in si.normalise(surname).split() if t]
+    if surname_tokens and all(token in tokens for token in surname_tokens):
+        initial = si.normalise(given[0])[:1] if given else ""
+        if initial and any(token.startswith(initial) for token in tokens):
+            return True
+    return False
+
+
 # --------------------------------------------------------------------------
 # Reading the calendar export
 # --------------------------------------------------------------------------
@@ -637,6 +662,13 @@ def compare(expected: dict, event: dict,
                     email_key(attendee["email"]) == email_key(person["email"]):
                 found = index
                 break
+        if found is None and person["name"]:
+            for index, attendee in enumerate(event["attendees"]):
+                if attendee["room"] or not attendee["email"]:
+                    continue
+                if address_matches_name(attendee["email"], person["name"]):
+                    found = index
+                    break
         if found is None:
             for index, attendee in enumerate(event["attendees"]):
                 if attendee["room"] or not attendee["name"]:
@@ -885,6 +917,13 @@ def main(argv=None) -> None:
             for duplicate in duplicates.get(index, []):
                 result["issues"].append(
                     "a second event also matches: " + describe_event(duplicate))
+            # An event exists, but the pipeline may still have an open item
+            # (usually no delegate). Keep it in the report; compare() already
+            # covers the room.
+            result["issues"] += [
+                f"open item: {note}" for note in want["notes"]
+                if not note.startswith(("no room yet",
+                                        "the date is in the past"))]
             results.append(result)
             continue
         if want["status"] in ("sent", "ready"):
