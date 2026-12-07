@@ -47,6 +47,8 @@ import textwrap
 from pathlib import Path
 
 import yaml
+
+import enrich_geotheses as eg  # shared name matching
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -147,6 +149,7 @@ def load_cases():
         planning = tabs.get("planning") or {}
         kickoff_meta = (planning.get("currentMetaData") or {}).get("kick-off") or {}
         out[name.strip().lower()] = {
+            "name": name,
             "student_number": student.get("student_number") or "",
             "email": student.get("email") or "",
             "team": [p.get("display_name") for p in team.get("gradSupervisor") or []
@@ -232,10 +235,28 @@ def clean_room(room):
     return text
 
 
-def enrich(student, cases, theses, topics):
+def find_case(student, cases):
+    """The student's MyCase case: exact name first, then a tolerant match.
+
+    The registry occasionally carries a doubled or reordered display name
+    (MyCase's "Aileen Belina Aileen Santoso" for Belina Aileen Santoso), so
+    a strict name join would lose the number, e-mail and team. The fallback
+    uses the same surname + first-initial matching as the archive scripts.
+    """
+    key = student.strip().lower()
+    if key in cases:
+        return cases[key]
+    surname, given = eg.split_full_name(student)
+    entry = {"surname": surname, "name": " ".join(given)}
+    for case in cases.values():
+        if eg.names_match(entry, case.get("name", "")):
+            return case
+    return {}
+
+
+def enrich(student, case, theses, topics):
     """The site/MyCase side of a row: title, supervisors, number, e-mail."""
     key = student.strip().lower()
-    case = cases.get(key, {})
     thesis = theses.get(key, {})
     topic = topics.get(key, {})
 
@@ -265,7 +286,7 @@ def build_current_rows(form="kickoff"):
     for reg in assessments:
         student = (reg.get("student") or "").strip()
         key = student.lower()
-        case = cases.get(key, {})
+        case = find_case(student, cases)
 
         delegate = (case.get("delegate") or {}) or delegates.get(key, {})
         delegate_name = (delegate.get("display_name") or "").strip()
@@ -280,7 +301,7 @@ def build_current_rows(form="kickoff"):
         if not delegate_mail:
             blockers.append("no delegate yet")
 
-        row = enrich(student, cases, theses, topics)
+        row = enrich(student, case, theses, topics)
         row.update({
             "date": parse_date(reg.get("date")),
             "start": start,
@@ -330,9 +351,8 @@ def build_previous_rows(cases, theses):
         student = (item.get("student") or "").strip()
         if not student:
             continue
-        key = student.lower()
-        case = cases.get(key, {})
-        row = enrich(student, cases, theses, topics)
+        case = find_case(student, cases)
+        row = enrich(student, case, theses, topics)
         row.update({
             "date": parse_date(item.get("date")),
             "start": parse_time(item.get("start")),

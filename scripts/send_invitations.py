@@ -86,6 +86,8 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
+import enrich_geotheses as eg  # shared name matching
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REG_DIR = REPO_ROOT / "registrations"
 ASSESSMENTS_CSV = REG_DIR / "assessments.csv"
@@ -485,6 +487,22 @@ def payload_hash(invite: dict) -> str:
                                      ensure_ascii=False).encode()).hexdigest()
 
 
+def find_case(student: str, cases: dict):
+    """The student's case record: exact normalised name first, then a
+    tolerant match, because the registry sometimes carries a doubled or
+    reordered display name (MyCase's "Aileen Belina Aileen Santoso" for
+    Belina Aileen Santoso) while the form has the name the student uses."""
+    key = normalise(student)
+    if key in cases:
+        return cases[key]
+    surname, given = eg.split_full_name(student)
+    entry = {"surname": surname, "name": " ".join(given)}
+    for record in cases.values():
+        if eg.names_match(entry, record.get("name", "")):
+            return record
+    return None
+
+
 def build_invites(rows: list, cases: dict, config: dict, args) -> list:
     """Assess every registration and return one invitation candidate each."""
     slots = slot_table()
@@ -527,7 +545,7 @@ def build_invites(rows: list, cases: dict, config: dict, args) -> list:
         if room.upper() in EMPTY_ROOMS:
             waiting.append("no room yet (TBA/TBD)")
 
-        case = cases.get(normalise(student))
+        case = find_case(student, cases)
         if case is None:
             problems.append("no MyCase case with this student name")
         else:
@@ -640,7 +658,7 @@ def reconcile(invites: list, state: dict, args) -> None:
 
 def cancellations(state: dict, invites: list, args) -> list:
     """Sent invitations whose registration disappeared from the forms."""
-    known = {i["uid"] for i in invites}
+    known = {i["uid"] for i in invites if i.get("uid")}
     if not args.cancel_missing:
         return []
     out = []
