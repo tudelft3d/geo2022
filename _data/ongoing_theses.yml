@@ -131,6 +131,13 @@
   supervisors: Azarakhsh Rafiee; Joris Timmermans; Roderik Lindenbergh; Mahmoud
     Ahmed
   needs_summary: true
+- surname: Huissen
+  name: Karlijn
+  cohort: 2026sep
+  phase: Kick-off
+  title: Coherence Change Detection (CCD) for Mapping War Damage
+  supervisors: Peter van Oosterom; Martijn Meijers
+  needs_summary: true
 - surname: Kok
   name: Thys
   cohort: 2026sep
@@ -174,7 +181,7 @@
   supervisors: Azarakhsh Rafiee; Fedor Baart
   needs_summary: true
 - surname: Santoso
-  name: Aileen Belina Aileen
+  name: Belina Aileen
   cohort: 2026sep
   phase: Kick-off
   title: Building feature extraction via AHN/oblique imageries
@@ -244,13 +251,6 @@
   name: Henryk
   cohort: 2026sep
   phase: Preparation
-  needs_summary: true
-- surname: Huissen
-  name: Karlijn
-  cohort: 2026sep
-  phase: Preparation
-  title: Coherence Change Detection (CCD) for Mapping War Damage
-  supervisors: Peter van Oosterom; Martijn Meijers
   needs_summary: true
 - surname: Marques
   name: Julia Fossa
