@@ -148,6 +148,20 @@ python3 scripts/kickoff_overview.py             # add --csv / --form greenlight
 # alternative.
 python3 scripts/send_invitations.py        # add --batch / --import-results -
 
+# Verify the invitations against the coordinator's Outlook calendar: reads an
+# export (the JSON from a standard-connector Power Automate flow, or an .ics
+# saved from Outlook; see scripts/calendar_export_flow.md), matches each event
+# to its registration by the student's e-mail/name, and reports a missing
+# event, a wrong date/time/room, a missing attendee (student, supervisor or
+# delegate), a cancelled event or a duplicate. Writes
+# registrations/invitations_verification.md and exits 1 on differences.
+# Assessments still waiting for a room or a delegate are listed with their
+# reason and do not fail; a waiting one that does have an event is checked too.
+# An .ics from Outlook's "Publish a calendar" works but carries no guest list
+# (Exchange strips ATTENDEE), so use the JSON flow for the attendee check.
+python3 scripts/verify_invitations.py --calendar registrations/calendar.json
+                                            # or --calendar - (pbpaste)
+
 # Generate cover thumbnails for the archive from the thesis PDFs on the
 # repository (entries without a repository record fall back to the GDMC
 # PDF their link points at): downloads each PDF in memory (robots.txt
@@ -190,7 +204,13 @@ After each graduation round (or whenever, really):
    exports the calendar invitations, which you paste into the Power
    Automate flow (`scripts/invitation_flow.md`) and then read back with
    `--import-results -`; a later delegate appointment becomes an update
-   through the same script.
+   through the same script. Invitations sent by hand (recorded in
+   `corrections.yml`) are verified separately: export the calendar
+   (`scripts/calendar_export_flow.md`), then run
+   `python3 scripts/verify_invitations.py --calendar registrations/calendar.json`
+   and work through `registrations/invitations_verification.md` — a missing
+   attendee, a room that changed after the invite, or a corrected date shows
+   up there. Do this before the round starts, not after the first Kick-off.
 4. When students have their final thesis: run
    `python3 scripts/enrich_geotheses.py` — it appends closed cases that
    are missing from the archive, fetches their repository records
@@ -320,6 +340,8 @@ Images (`ongoing/img/<firstname>.jpg`, RGB JPEG ≤ 800 px wide):
 | `scripts/kickoff_overview.py` | Builds the Kick-off overview spreadsheet for the faculty admins (`registrations/kickoff_overview.xlsx`), with the previous round and a delegate tally |
 | `scripts/send_invitations.py` | Turns the registrations into Outlook invitations: gates on the delegate/room, exports a batch for a standard-connector Power Automate flow, imports the event ids back (dry-run, `--test`, idempotent state; assessments already invited by hand — recorded in `registrations/corrections.yml` — stay out of the batch) |
 | `scripts/invitation_flow.md` | Recipe for that Power Automate flow (manual trigger, batch, results e-mail; premium HTTP variant noted) |
+| `scripts/verify_invitations.py` | Verifies the invitations against a calendar export (JSON or .ics): missing event, wrong date/time/room, missing attendee, cancellation or duplicate; writes `registrations/invitations_verification.md` |
+| `scripts/calendar_export_flow.md` | Recipe for the standard-connector flow that exports the calendar as JSON for `verify_invitations.py` (and the .ics alternative) |
 | `scripts/enrich_geotheses.py` | Cleans/enriches the archive from repository records + MyCase |
 | `scripts/preferred_names.yml` | Preferred display names for the archive's people (`aliases` = repository/MyCase initials variants) |
 | `scripts/apply_preferred_names.py` | Rewrites archive supervisor names through `preferred_names.yml` (dry-run by default) |

@@ -113,6 +113,11 @@ Two manual steps per batch (~20–25 invitations twice a year). Everything else
   blocked, and the batch that was written.
 - If an id is missing from the results, the script says so; the next change
   would then create a new meeting, so check the run history and the calendar.
+- To check the calendar itself — including the invitations that went out by
+  hand — export it with `scripts/calendar_export_flow.md` and run
+  `python3 scripts/verify_invitations.py --calendar registrations/calendar.json`.
+  It compares the events with the same expected date, time, room and
+  attendees, and writes `registrations/invitations_verification.md`.
 
 ## Caveats worth knowing
 
