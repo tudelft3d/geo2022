@@ -25,6 +25,12 @@ Joins the sources that describe a Kick-off assessment:
 and writes registrations/kickoff_overview.xlsx (gitignored, like the
 responses it is built from: it carries student numbers and e-mails).
 
+Re-run this after every scripts/fetch_registrations.py run, and after any
+change it consumes (a registrations/corrections.yml edit, a delegate
+appointed in MyCase + fetch_mycase.py, a new registration): nothing
+regenerates the sheet by itself, so a stale copy is what the faculty admins
+keep working from. It is offline and takes about a second.
+
 Sheets: the current round (to send to the admins), the previous round,
 a delegate tally over both, and the open items (missing rooms, missing
 delegates, same room booked twice). Cells left empty are highlighted, so
@@ -215,7 +221,7 @@ def is_missing_room(room):
 
 def clean_room(room):
     """Canonical room code: "room BG+West 560 " and "Room-08.01.West.555"
-    become "BG.West.560" and "01.West.555".
+    become "BG+.West.560" and "01.West.555".
 
     MyCase prefixes a booked room with "room ", the registration form adds
     "Room-" plus the Bouwkunde building number, and both mix spaces, pluses
@@ -227,7 +233,13 @@ def clean_room(room):
         return text
     text = re.sub(r"^room[-\s]+", "", text, flags=re.I)
     if "+" in text or re.search(r"\d", text):
-        text = re.sub(r"[\s+]+", ".", text)
+        text = re.sub(r"\s*\+\s*", "+", text)
+        text = re.sub(r"\s+", ".", text)
+        # "BG+" is the mezzanine floor above BG, not a separator, so it keeps
+        # its plus and gets the dot before the next part ("BG+West 560" ->
+        # "BG+.West.560"). Any other plus separates parts ("01+West+555").
+        text = re.sub(r"(?i)^(BG\+)\.?(?=[A-Za-z])", r"\1.", text)
+        text = re.sub(r"\+(?!\.|$)", ".", text)
     parts = text.split(".")
     if (len(parts) > 3 and len(parts[0]) == 2 and parts[0].isdigit()
             and len(parts[1]) == 2 and parts[1].isdigit()):

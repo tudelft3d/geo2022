@@ -77,7 +77,7 @@ def clean_room(room: str) -> str:
     """Canonical room code, the same rule as scripts/kickoff_overview.py.
 
     "room BG+West 560", "BG West 670" and "Room-08.01.West.555" become
-    "BG.West.560", "BG.West.670" and "01.West.555"; a missing room becomes "".
+    "BG+.West.560", "BG.West.670" and "01.West.555"; a missing room becomes "".
     A location can also combine a virtual-meeting label and a room
     ("Microsoft Teams Meeting; BG.West.670"); only the physical part counts.
     """
@@ -97,7 +97,13 @@ def clean_room(room: str) -> str:
     text = re.sub(r"@.*$", "", text)
     text = re.sub(r"^room[-\s]+", "", text, flags=re.I)
     if "+" in text or re.search(r"\d", text):
-        text = re.sub(r"[\s+]+", ".", text)
+        text = re.sub(r"\s*\+\s*", "+", text)
+        text = re.sub(r"\s+", ".", text)
+        # "BG+" is the mezzanine floor above BG, not a separator, so it keeps
+        # its plus and gets the dot before the next part ("BG+West 560" ->
+        # "BG+.West.560"). Any other plus separates parts ("01+West+555").
+        text = re.sub(r"(?i)^(BG\+)\.?(?=[A-Za-z])", r"\1.", text)
+        text = re.sub(r"\+(?!\.|$)", ".", text)
     parts = text.split(".")
     if (len(parts) > 3 and len(parts[0]) == 2 and parts[0].isdigit()
             and len(parts[1]) == 2 and parts[1].isdigit()):

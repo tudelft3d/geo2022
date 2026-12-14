@@ -127,7 +127,10 @@ python3 scripts/fetch_registrations.py          # add --login / --fill
 # person across both rounds, for balancing the delegate role. Writes
 # registrations/kickoff_overview.xlsx (gitignored: names, numbers, e-mails);
 # --csv also writes a plain CSV of the current round, --form greenlight
-# tabulates the other form.
+# tabulates the other form. Offline and takes a second: ALWAYS re-run it
+# after fetch_registrations.py and after any change to
+# registrations/corrections.yml, a delegate appointment or a MyCase refresh,
+# so the sheet the admins were sent never lags behind the forms.
 python3 scripts/kickoff_overview.py             # add --csv / --form greenlight
 
 # Send the Kick-off and Green-light calendar invitations: joins the
@@ -198,7 +201,12 @@ After each graduation round (or whenever, really):
    `git diff`. Then appoint the delegates. For the faculty admins,
    `python3 scripts/kickoff_overview.py` turns the registrations into the
    overview sheet (`registrations/kickoff_overview.xlsx`) with the rooms,
-   student numbers and delegates filled in as far as they are known. Once
+   student numbers and delegates filled in as far as they are known. Run it
+   at the end of every registration refresh — it is offline and takes a
+   second — and again after any later change it consumes (a
+   `corrections.yml` edit, a delegate appointed in MyCase + `fetch_mycase.py`,
+   a new registration): the sheet is gitignored and not rebuilt by itself,
+   so otherwise the admins keep working from a stale copy. Once
    the room is known and the
    delegate is in MyCase, `python3 scripts/send_invitations.py --batch`
    exports the calendar invitations, which you paste into the Power

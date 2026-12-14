@@ -501,7 +501,13 @@ def normalise_room(room: str) -> str:
         return text
     text = re.sub(r"^room[-\s]+", "", text, flags=re.I)
     if "+" in text or re.search(r"\d", text):
-        text = re.sub(r"[\s+]+", ".", text)
+        text = re.sub(r"\s*\+\s*", "+", text)
+        text = re.sub(r"\s+", ".", text)
+        # "BG+" is the mezzanine floor above BG, not a separator, so it keeps
+        # its plus and gets the dot before the next part ("BG+West 560" ->
+        # "BG+.West.560"). Any other plus separates parts ("01+West+555").
+        text = re.sub(r"(?i)^(BG\+)\.?(?=[A-Za-z])", r"\1.", text)
+        text = re.sub(r"\+(?!\.|$)", ".", text)
     # "08.01.West.555" -> "01.West.555": the building number is the same for
     # every room in the building, the floor (01, BG, ...) is what differs.
     parts = text.split(".")
@@ -746,6 +752,9 @@ def main() -> int:
     report_corrections(applied, stale, corrections["delegates"])
     report_assessments(assessments)
     report_topics(topics, fill=args.fill)
+    print("\nNext: python3 scripts/kickoff_overview.py -- refresh the sheet the "
+          "faculty admins hold (offline, a second); re-run it after every "
+          "corrections.yml edit or delegate appointment too.", flush=True)
     return 0
 
 
