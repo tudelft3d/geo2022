@@ -152,6 +152,14 @@
   title: 3D City Model without Building Footprints
   supervisors: Ken Arroyo Ohori; Ravi Peters
   needs_summary: true
+- surname: Marques
+  name: Julia Fossa
+  cohort: 2026sep
+  phase: Kick-off
+  title: Designing an Impact Assessment Module for a Climate Adaptation Decision
+    Support System
+  supervisors: Daniele Cannatella; Claudiu Forgaci
+  needs_summary: true
 - surname: Moon
   name: Chaeyeon
   cohort: 2026sep
@@ -252,14 +260,6 @@
   cohort: 2026sep
   phase: Preparation
   needs_summary: true
-- surname: Marques
-  name: Julia Fossa
-  cohort: 2026sep
-  phase: Preparation
-  title: Designing an Impact Assessment Module for a Climate Adaptation Decision
-    Support System
-  supervisors: Daniele Cannatella; Ken Arroyo Ohori
-  needs_summary: true
 - surname: van Dijk
   name: Lars
   cohort: 2026sep
@@ -314,7 +314,7 @@
 - surname: ter Braak
   name: Segher
   cohort: 2025sep
-  phase: Green light
+  phase: Finalisation
   title: 'Learning fine-scale land surface temperature from coarse thermal
     observations: Spatial structure and calibration under weak supervision'
   supervisors: Azarakhsh Rafiee; Roderik Lindenbergh
