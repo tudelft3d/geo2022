@@ -165,6 +165,11 @@ python3 scripts/send_invitations.py        # add --batch / --import-results -
 python3 scripts/verify_invitations.py --calendar registrations/calendar.json
                                             # or --calendar - (pbpaste)
 
+# Run the export flow and verify in one step: triggers the Power Automate flow
+# through the saved Microsoft browser profile, downloads /GEO2022/calendar.json
+# from OneDrive into registrations/calendar.json and runs verify_invitations.py.
+python3 scripts/fetch_calendar.py          # add --no-verify / --from / --to
+
 # Generate cover thumbnails for the archive from the thesis PDFs on the
 # repository (entries without a repository record fall back to the GDMC
 # PDF their link points at): downloads each PDF in memory (robots.txt

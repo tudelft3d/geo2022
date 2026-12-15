@@ -255,6 +255,12 @@
   phase: Preparation
   supervisors: Martijn Meijers; Jules Schoonman
   needs_summary: true
+- surname: Groeneveld
+  name: Timber
+  cohort: 2026sep
+  phase: Preparation
+  supervisors: Azarakhsh Rafiee; Joris Timmermans
+  needs_summary: true
 - surname: Gujda
   name: Henryk
   cohort: 2026sep

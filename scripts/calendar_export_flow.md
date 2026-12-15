@@ -71,7 +71,24 @@ The script makes no changes: it only compares and writes
    (or add a **Compose** action with the expression and copy that).
 5. Save.
 
-## Run it
+## Run it automatically
+
+If the flow exists and the saved browser profile (`registrations_profile/`,
+shared with `scripts/fetch_registrations.py`) is signed in, one command runs
+the flow, downloads `/GEO2022/calendar.json` from OneDrive to
+`registrations/calendar.json` and runs the verification:
+
+```sh
+python3 scripts/fetch_calendar.py
+```
+
+The date range defaults to `2026-11-01`–`2027-03-01`; override with
+`--from YYYY-MM-DD --to YYYY-MM-DD`. Use `--no-verify` to only refresh the
+file. The flow is found by its Power Automate name (`GEO2022 calendar export`)
+and triggered through its manual-trigger URL; the browser is only used for
+the Microsoft sign-in and the OneDrive download.
+
+## Run it by hand
 
 1. Power Automate → **Run flow** → run it with a range that covers the round,
    e.g. `from` = `2026-11-01`, `to` = `2027-03-01`.

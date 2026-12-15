@@ -219,9 +219,14 @@ def address_matches_name(address: str, name: str) -> bool:
         return True
     surname, given = eg.split_full_name(name)
     surname_tokens = [t for t in si.normalise(surname).split() if t]
-    if surname_tokens and all(token in tokens for token in surname_tokens):
+    if surname_tokens:
         initial = si.normalise(given[0])[:1] if given else ""
-        if initial and any(token.startswith(initial) for token in tokens):
+        surname_joined = "".join(surname_tokens)
+        # Initials-style TU addresses join the surname particles and put the
+        # initials in front: P.J.M.vanOosterom for Peter van Oosterom.
+        if initial and any(token.startswith(initial) for token in tokens) \
+                and (all(token in tokens for token in surname_tokens)
+                     or surname_joined in tokens):
             return True
     return False
 
