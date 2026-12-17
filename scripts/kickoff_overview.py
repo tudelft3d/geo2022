@@ -32,10 +32,10 @@ regenerates the sheet by itself, so a stale copy is what the faculty admins
 keep working from. It is offline and takes about a second.
 
 Sheets: the current round (to send to the admins), the previous round,
-a delegate tally over both, and the open items (missing rooms, missing
-delegates, same room booked twice). Cells left empty are highlighted, so
-a half-filled row is obvious at a glance. --csv also writes a plain CSV
-of the current round, for pasting into an e-mail.
+a delegate tally over both, and the current round's open items (missing
+rooms, missing delegates, same room booked twice). Cells left empty are
+highlighted, so a half-filled row is obvious at a glance. --csv also
+writes a plain CSV of the current round, for pasting into an e-mail.
 
 Usage:
   python3 scripts/kickoff_overview.py
@@ -593,7 +593,8 @@ def write_tally(ws, tally):
 def write_open_items(ws, open_items):
     ws["A1"] = "Open items"
     ws["A1"].font = Font(bold=True, size=14)
-    ws["A2"] = ("What is still missing or disagrees between the sources. "
+    ws["A2"] = ("Current round only: what is still missing or disagrees "
+                "between the sources. "
                 "Rooms and delegates block an invitation; the rest is bookkeeping.")
     ws["A2"].font = Font(italic=True, size=9, color="595959")
 
@@ -653,10 +654,10 @@ def main():
                  f"{ASSESSMENTS.relative_to(REPO_ROOT)}")
 
     cases, theses = load_cases(), load_theses()
-    previous, previous_items = build_previous_rows(cases, theses)
-    open_items += previous_items
+    previous, _ = build_previous_rows(cases, theses)
+    # The Open items sheet is for the current round's to-dos only;
+    # previous-round checks are history, not something to act on.
     open_items += find_clashes("Jan 2027", current)
-    open_items += find_clashes("Nov 2026", previous)
     open_items.sort(key=lambda item: (item[0], item[1]))
 
     wb = Workbook()
