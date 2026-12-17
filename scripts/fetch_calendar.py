@@ -234,11 +234,19 @@ def download_file(page, site, folder, filename):
     source = f"/personal/{site}/Documents/{folder}/{filename}"
     url = (f"{SHAREPOINT}/personal/{site}/_layouts/15/download.aspx"
            f"?SourceUrl={quote(source, safe='')}")
-    response = page.request.get(
-        url, headers={"Accept": "application/json, application/octet-stream"})
-    if response.status != 200:
-        raise SystemExit(f"Download failed: HTTP {response.status}")
-    return response.body()
+    result = page.evaluate("""async (u) => {
+      const r = await fetch(u, {
+        headers: {"Accept": "application/json, application/octet-stream"},
+        credentials: "include"
+      });
+      const t = await r.text();
+      if (!r.ok) return {status: r.status, body: t.slice(0, 500)};
+      return {status: r.status, body: t};
+    }""", url)
+    if result.get("status") != 200:
+        raise SystemExit(f"Download failed: HTTP {result.get('status')} "
+                         f"{result.get('body')}")
+    return result["body"].encode("utf-8")
 
 
 def main(argv=None):
