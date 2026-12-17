@@ -514,6 +514,13 @@ def normalise_room(room: str) -> str:
     if (len(parts) > 3 and len(parts[0]) == 2 and parts[0].isdigit()
             and len(parts[1]) == 2 and parts[1].isdigit()):
         text = ".".join(parts[1:])
+    # The room signs write "West" but the Forms sometimes return
+    # "01.west.230".  Normalise the case of room-code components, keeping
+    # the BG building code uppercase; plain names ("Hall P") are untouched.
+    if "+" in text or re.search(r"\d", text):
+        text = ".".join(
+            part.upper() if part.upper() in ("BG", "BG+") else part.title()
+            for part in text.split("."))
     return text
 
 
