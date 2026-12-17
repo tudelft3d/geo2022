@@ -99,6 +99,37 @@ PREVIOUS_FIELDS = ["date", "start", "end", "student", "number", "email",
                    "room", "note"]
 
 
+PREFERRED_NAMES = eg.load_preferred_names()
+
+
+def normalise(name):
+    """Key for matching people across the forms, MyCase and the site data.
+
+    Folds case, accents and non-decomposing letters (ł, ø, ...) through the
+    shared helper, so a name typed without diacritics on the registration
+    form still matches the same student's MyCase case and site entry.
+    """
+    return eg.fold_name(name)
+
+
+def preferred_person(name):
+    """Preferred display spelling from scripts/preferred_names.yml."""
+    name = (name or "").strip()
+    return PREFERRED_NAMES.get(name, name)
+
+
+def canonical_student(student, theses):
+    """The student's full name as spelled on the Current Theses page, if
+    they are on it: the registration form is often typed without diacritics,
+    while _data/ongoing_theses.yml keeps the canonical spelling."""
+    entry = theses.get(normalise(student))
+    if entry:
+        full = f"{entry.get('name', '')} {entry.get('surname', '')}".strip()
+        if full:
+            return full
+    return student
+
+
 def read_csv(path):
     if not path.exists():
         sys.exit(f"missing {path.relative_to(REPO_ROOT)}; run "
@@ -119,7 +150,7 @@ def load_delegates():
     for item in load_corrections().get("delegates") or []:
         delegate = item.get("delegate") or {}
         if item.get("student") and delegate.get("email"):
-            out[item["student"].strip().lower()] = delegate
+            out[normalise(item["student"])] = delegate
     return out
 
 
@@ -129,7 +160,7 @@ def load_invitations(form):
     for item in load_corrections().get("invitations") or []:
         if (item.get("form") or "").strip().lower() != form:
             continue
-        student = (item.get("student") or "").strip().lower()
+        student = normalise(item.get("student"))
         sent = item.get("date")
         if not student or not sent:
             continue
@@ -154,7 +185,7 @@ def load_cases():
         student = (tabs.get("summary") or {}).get("studentInfo") or {}
         planning = tabs.get("planning") or {}
         kickoff_meta = (planning.get("currentMetaData") or {}).get("kick-off") or {}
-        out[name.strip().lower()] = {
+        out[normalise(name)] = {
             "name": name,
             "student_number": student.get("student_number") or "",
             "email": student.get("email") or "",
@@ -173,7 +204,7 @@ def load_theses():
     if not THESES_FILE.exists():
         return {}
     entries = yaml.safe_load(THESES_FILE.read_text(encoding="utf-8")) or []
-    return {f"{e.get('name', '')} {e.get('surname', '')}".strip().lower(): e
+    return {normalise(f"{e.get('name', '')} {e.get('surname', '')}"): e
             for e in entries}
 
 
@@ -262,7 +293,7 @@ def find_case(student, cases):
     a strict name join would lose the number, e-mail and team. The fallback
     uses the same surname + first-initial matching as the archive scripts.
     """
-    key = student.strip().lower()
+    key = normalise(student)
     if key in cases:
         return cases[key]
     surname, given = eg.split_full_name(student)
@@ -275,7 +306,7 @@ def find_case(student, cases):
 
 def enrich(student, case, theses, topics):
     """The site/MyCase side of a row: title, supervisors, number, e-mail."""
-    key = student.strip().lower()
+    key = normalise(student)
     thesis = theses.get(key, {})
     topic = topics.get(key, {})
 
@@ -283,8 +314,10 @@ def enrich(student, case, theses, topics):
     supervisors = (thesis.get("supervisors") or "").strip()
     if not supervisors and case.get("team"):
         supervisors = "; ".join(case["team"])
+    supervisors = "; ".join(preferred_person(s.strip())
+                            for s in supervisors.split(";") if s.strip())
     return {
-        "student": student,
+        "student": canonical_student(student, theses),
         "number": case.get("student_number", ""),
         "email": case.get("email", ""),
         "title": title,
@@ -295,7 +328,7 @@ def enrich(student, case, theses, topics):
 def build_current_rows(form="kickoff"):
     assessments = [r for r in read_csv(ASSESSMENTS)
                    if (r.get("form") or "").strip() == form]
-    topics = {r["student"].strip().lower(): r for r in read_csv(TOPICS)}
+    topics = {normalise(r["student"]): r for r in read_csv(TOPICS)}
     cases = load_cases()
     theses = load_theses()
     delegates = load_delegates()
@@ -304,11 +337,12 @@ def build_current_rows(form="kickoff"):
     rows, open_items = [], []
     for reg in assessments:
         student = (reg.get("student") or "").strip()
-        key = student.lower()
+        key = normalise(student)
         case = find_case(student, cases)
+        student = canonical_student(student, theses)
 
         delegate = (case.get("delegate") or {}) or delegates.get(key, {})
-        delegate_name = (delegate.get("display_name") or "").strip()
+        delegate_name = preferred_person(delegate.get("display_name"))
         delegate_mail = (delegate.get("email") or "").strip()
 
         room = (reg.get("room") or "").strip()
@@ -371,6 +405,7 @@ def build_previous_rows(cases, theses):
         if not student:
             continue
         case = find_case(student, cases)
+        student = canonical_student(student, theses)
         row = enrich(student, case, theses, topics)
         row.update({
             "date": parse_date(item.get("date")),
@@ -383,11 +418,13 @@ def build_previous_rows(cases, theses):
 
         wanted = (item.get("delegate") or "").strip()
         mycase_delegate = case.get("delegate") or {}
-        if wanted and wanted.lower() == (mycase_delegate.get("display_name") or "").lower():
-            row["delegate"] = mycase_delegate["display_name"]
+        if wanted and normalise(wanted) == \
+                normalise(mycase_delegate.get("display_name")):
+            row["delegate"] = preferred_person(
+                mycase_delegate["display_name"])
             row["delegate_email"] = mycase_delegate.get("email", "")
         else:
-            row["delegate"] = wanted
+            row["delegate"] = preferred_person(wanted)
             row["delegate_email"] = ""
 
         label = "Nov 2026"
@@ -411,7 +448,8 @@ def build_previous_rows(cases, theses):
                                    f"{row['room']!r}"))
             if not mycase_delegate.get("email") and wanted:
                 open_items.append((label, student, "Delegate",
-                                   f"{wanted} not appointed in MyCase"))
+                                   f"{preferred_person(wanted)} not appointed "
+                                   "in MyCase"))
 
         rows.append(row)
 

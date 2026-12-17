@@ -78,7 +78,6 @@ import json
 import os
 import re
 import sys
-import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -124,14 +123,12 @@ MILESTONES = {"kickoff": "kick-off", "greenlight": "greenlight"}
 def normalise(name: str) -> str:
     """Lowercase, accent- and punctuation-free form used to match people.
 
-    The Forms responses and MyCase spell names slightly differently; the same
-    normalisation as scripts/fetch_registrations.py, plus accent folding so
-    'Carmem Félix Aires' matches 'Carmem Felix Aires'.
+    The Forms responses and MyCase spell names slightly differently;
+    enrich_geotheses.fold_name() is the one shared folding, so 'Marta
+    Żołnowska' matches 'Marta Zolnowska' and 'Carmem Félix Aires' matches
+    'Carmem Felix Aires'.
     """
-    text = unicodedata.normalize("NFKD", str(name or ""))
-    text = "".join(c for c in text if not unicodedata.combining(c))
-    text = re.sub(r"[^a-z ]", " ", text.lower())
-    return re.sub(r"\s+", " ", text).strip()
+    return eg.fold_name(name)
 
 
 def parse_date(value: str):

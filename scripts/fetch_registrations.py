@@ -90,6 +90,8 @@ from urllib.parse import parse_qs, urlparse
 import yaml
 from playwright.sync_api import sync_playwright
 
+import enrich_geotheses as eg  # shared name matching
+
 ORIGIN = "https://forms.cloud.microsoft"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROFILE_DIR = REPO_ROOT / "registrations_profile"
@@ -481,7 +483,7 @@ def ongoing_names() -> set:
 
 
 def normalise(name: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"[^a-z ]", "", name.lower())).strip()
+    return eg.fold_name(name)
 
 
 MISSING_ROOMS = {"TBA", "TBD", "-"}
@@ -525,9 +527,8 @@ def normalise_room(room: str) -> str:
 
 
 def same_text(a: str, b: str) -> bool:
-    """Compare titles/supervisor names ignoring case and spacing."""
-    return re.sub(r"\s+", " ", a).strip().casefold() == \
-        re.sub(r"\s+", " ", b).strip().casefold()
+    """Compare titles/supervisor names ignoring case, accents and spacing."""
+    return eg.fold_name(a) == eg.fold_name(b)
 
 
 def report_assessments(rows: list) -> None:

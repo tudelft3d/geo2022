@@ -244,14 +244,34 @@ def parse_record(page):
 
 # ----------------------------------------------------------------- mycase
 
-_STROKE_CHARS = str.maketrans({"ł": "l", "Ł": "L", "ø": "o", "Ø": "O",
-                               "đ": "d", "Đ": "D", "ð": "d", "Ð": "D"})
+_STROKE_CHARS = str.maketrans({
+    "ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "đ": "d", "Đ": "D",
+    "ð": "d", "Ð": "D", "þ": "th", "Þ": "Th", "ß": "ss",
+    "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ı": "i",
+})
 
 
 def foldcase(s):
     s = unicodedata.normalize("NFKD", s).translate(_STROKE_CHARS)
     s = "".join(c for c in s if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def fold_name(name):
+    """Case- and accent-folded person name, with words kept apart.
+
+    NFKD splits most diacritics into a base letter plus a combining mark,
+    and _STROKE_CHARS covers the letters NFKD leaves alone (ł, ø, đ, ß, ...),
+    so 'Marta Żołnowska' and 'Marta Zolnowska' fold to the same key. Any
+    remaining punctuation becomes a space and runs collapse, matching the
+    key format scripts/fetch_registrations.py and scripts/send_invitations.py
+    have always used.
+    """
+    text = unicodedata.normalize("NFKD", str(name or "")) \
+        .translate(_STROKE_CHARS)
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = re.sub(r"[^a-z ]", " ", text.lower())
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def strip_tussenvoegsel(surname):
