@@ -106,6 +106,12 @@
   title: Open Vocabulary Scene Understanding (3D & Satellite Imagery)
   supervisors: Liangliang Nan; Jingkun Feng
   needs_summary: true
+- surname: Deuten
+  name: Simon
+  cohort: 2026sep
+  phase: Kick-off
+  supervisors: Martijn Meijers; Jules Schoonman
+  needs_summary: true
 - surname: Dogra
   name: Daman
   cohort: 2026sep
@@ -241,6 +247,13 @@
     for local wind measurements
   supervisors: Clara Garcia Sanchez; Themis Vargiemezis
   needs_summary: true
+- surname: Ziegler
+  name: Tejas
+  cohort: 2026sep
+  phase: Kick-off
+  title: Comparative techniques for (PRIMo) flood modelling time-series analysis
+  supervisors: Clara Garcia Sanchez; Nikolaj Mücke
+  needs_summary: true
 - surname: Żołnowska
   name: Marta
   cohort: 2026sep
@@ -248,12 +261,6 @@
   title: Engineering an AI-orchestrated, remote sensing-based assessment of
     water quality of Lake IJsselmeer
   supervisors: Azarakhsh Rafiee; Joris Timmermans
-  needs_summary: true
-- surname: Deuten
-  name: Simon
-  cohort: 2026sep
-  phase: Preparation
-  supervisors: Martijn Meijers; Jules Schoonman
   needs_summary: true
 - surname: Groeneveld
   name: Timber
@@ -272,13 +279,6 @@
   phase: Preparation
   title: Contextual Grounding in GeoBIM for Adaptive Reuse
   supervisors: Peter van Oosterom
-  needs_summary: true
-- surname: Ziegler
-  name: Tejas
-  cohort: 2026sep
-  phase: Preparation
-  title: Comparative techniques for (PRIMo) flood modelling time-series analysis
-  supervisors: Clara Garcia Sanchez; Nikolaj Mücke
   needs_summary: true
 - surname: Garcia Mezo
   name: Juan
